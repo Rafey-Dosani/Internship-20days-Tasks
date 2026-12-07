@@ -1,0 +1,7 @@
+node_modules/
+.env
+dist/
+.angular/
+coverage/
+out-tsc/
+npm-debug.log*
