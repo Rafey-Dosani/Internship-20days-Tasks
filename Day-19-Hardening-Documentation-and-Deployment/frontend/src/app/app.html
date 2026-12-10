@@ -1,0 +1,131 @@
+<main class="shell">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Product Manager home">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>Product Manager</span>
+    </a>
+    <span class="connection"><span class="connection-dot"></span> PostgreSQL inventory</span>
+  </header>
+
+  <section class="page-intro">
+    <div>
+      <p class="eyebrow">INVENTORY WORKSPACE</p>
+      <h1>Products</h1>
+      <p class="subtitle">Manage your catalog from one place.</p>
+    </div>
+    <div class="summary" aria-live="polite">
+      <strong>{{ total() }}</strong>
+      <span>{{ total() === 1 ? 'product' : 'products' }} in catalog</span>
+    </div>
+  </section>
+
+  <div class="workspace">
+    <section class="form-card" aria-labelledby="form-title">
+      <div class="card-heading">
+        <div>
+          <p class="eyebrow">{{ isEditing ? 'UPDATE CATALOG' : 'NEW ENTRY' }}</p>
+          <h2 id="form-title">{{ isEditing ? 'Edit product' : 'Add a product' }}</h2>
+        </div>
+        @if (isEditing) {
+          <button class="text-button" type="button" (click)="cancelEdit()">Cancel</button>
+        }
+      </div>
+
+      <form [formGroup]="productForm" (ngSubmit)="saveProduct()" novalidate>
+        <label for="name">Product name</label>
+        <input id="name" type="text" formControlName="name" maxlength="120" placeholder="e.g. Studio notebook">
+        @if (nameControl.touched && nameControl.hasError('required')) {
+          <p class="field-error">Enter a product name.</p>
+        } @else if (nameControl.touched && nameControl.hasError('maxlength')) {
+          <p class="field-error">Name must be 120 characters or fewer.</p>
+        }
+
+        <label for="description">Description <span class="optional">(optional)</span></label>
+        <textarea id="description" rows="3" formControlName="description" placeholder="A short product description"></textarea>
+
+        <label for="price">Price</label>
+        <div class="price-input">
+          <span aria-hidden="true">$</span>
+          <input id="price" type="number" formControlName="price" min="0.01" max="99999999.99" step="0.01" placeholder="0.00">
+        </div>
+        @if (priceControl.touched && priceControl.hasError('maxDecimalPlaces')) {
+          <p class="field-error">Price can have no more than two decimal places.</p>
+        } @else if (priceControl.touched && (priceControl.hasError('min') || priceControl.hasError('max') || priceControl.hasError('required'))) {
+          <p class="field-error">Enter a price greater than $0 and no more than $99,999,999.99.</p>
+        }
+
+        @if (formMessage()) {
+          <p class="form-message" role="status">{{ formMessage() }}</p>
+        }
+        <button class="primary-button submit-button" type="submit" [disabled]="isSaving()">
+          @if (isSaving()) {
+            Saving…
+          } @else {
+            {{ isEditing ? 'Save changes' : 'Add product' }}
+          }
+        </button>
+      </form>
+    </section>
+
+    <section class="catalog-card" aria-labelledby="catalog-title">
+      <div class="card-heading catalog-heading">
+        <div>
+          <p class="eyebrow">YOUR INVENTORY</p>
+          <h2 id="catalog-title">Product catalog</h2>
+        </div>
+        <button class="refresh-button" type="button" (click)="loadProducts()" [disabled]="isLoading()" aria-label="Refresh products">↻</button>
+      </div>
+
+      @if (isLoading()) {
+        <div class="state-message" role="status" aria-live="polite" aria-busy="true">
+          <span class="spinner" aria-hidden="true"></span>
+          Loading products…
+        </div>
+      } @else if (errorMessage()) {
+        <div class="state-message error-state" role="alert">
+          <p>{{ errorMessage() }}</p>
+          <button class="secondary-button" type="button" (click)="loadProducts()">Try again</button>
+        </div>
+      } @else if (products().length === 0) {
+        <div class="state-message empty-state" role="status">
+          <span class="empty-icon" aria-hidden="true">□</span>
+          <strong>No products yet</strong>
+          <span>Add your first product using the form.</span>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Product</th><th scope="col">Price</th><th scope="col">Actions</th></tr>
+            </thead>
+            <tbody>
+              @for (product of products(); track product.id) {
+                <tr>
+                  <td>
+                    <strong class="product-name">{{ product.name }}</strong>
+                    <span class="product-description">{{ product.description || 'No description' }}</span>
+                  </td>
+                  <td class="price-cell">{{ product.price | currency }}</td>
+                  <td>
+                    <div class="row-actions">
+                      <button class="action-button" type="button" (click)="editProduct(product)" [attr.aria-label]="'Edit ' + product.name">Edit</button>
+                      <button class="action-button delete-action" type="button" (click)="deleteProduct(product)" [attr.aria-label]="'Delete ' + product.name">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="pagination">
+          <span>Page {{ page() }} of {{ totalPages() }}</span>
+          <div class="page-actions">
+            <button type="button" (click)="changePage(page() - 1)" [disabled]="page() <= 1">Previous</button>
+            <button type="button" (click)="changePage(page() + 1)" [disabled]="page() >= totalPages()">Next</button>
+          </div>
+        </footer>
+      }
+    </section>
+  </div>
+</main>
